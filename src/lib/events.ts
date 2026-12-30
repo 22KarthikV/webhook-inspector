@@ -30,7 +30,10 @@ export async function recordRejection(reason: RejectionReason): Promise<void> {
   await pool.query("INSERT INTO rejections (reason) VALUES ($1)", [reason]);
 }
 
-/** Locks the event, sends its booking to the CRM once and saves the attempt. */
+/**
+ * Locks the event, sends its booking to the CRM once and saves the attempt.
+ * Used the first time and for every "Send again", so both follow the same steps.
+ */
 export async function processEvent(eventId: string): Promise<ProcessOutcome> {
   // The row lock belongs to the transaction, so everything must use this one connection.
   const client = await sendPool.connect();
@@ -156,11 +159,6 @@ function maskedEmailOf(body: unknown): string | null {
   if (!("customerEmail" in body)) return null;
   const email = body.customerEmail;
   return typeof email === "string" ? maskEmail(email) : null;
-}
-
-/** Will send an event again safely, using the same steps as processEvent. */
-export async function resendEvent(eventId: string): Promise<ProcessOutcome> {
-  throw new Error("Not implemented: resendEvent");
 }
 
 /** Returns all events, newest first, with emails masked. */

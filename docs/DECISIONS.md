@@ -34,3 +34,17 @@
 - **Options:** escape the parts, or limit which characters an ID may have.
 - **Choice:** letters, digits, `_` and `-`, at most 100. This also makes IDs safe in web addresses.
 - **We gave up:** support for senders whose IDs use other characters.
+
+## One function for the first send and every later one
+
+- **Problem:** "process" and "send again" need the same steps: lock, check, send, record.
+- **Options:** two functions, or one used by both routes.
+- **Choice:** one, `processEvent`. The rules against double sending exist in one place only.
+- **We gave up:** a function with "resend" in its name.
+
+## Password checked in one place
+
+- **Problem:** the pages and the resend route need a password, but the brief asks for no user accounts.
+- **Options:** a login page with a session cookie, or the browser's own password box (HTTP Basic).
+- **Choice:** HTTP Basic, checked in `src/proxy.ts` before every request. A new page is protected without anyone having to remember it.
+- **We gave up:** a nicer login page, a log-out button and separate users. It is only safe over HTTPS, which the host provides.

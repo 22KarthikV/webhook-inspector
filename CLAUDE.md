@@ -67,12 +67,15 @@ The reviewer reads everything and edits nothing. To change a file you do not own
 - Lock the event so two clicks at the same moment cannot both send it.
 - If the event already succeeded, do nothing and say so.
 - Send the event ID to the CRM as an idempotency key. The mock CRM stores each ID once. This covers a crash after the CRM saved the booking but before we recorded it.
+- The route calls `processEvent` and returns its `ProcessOutcome` as JSON. Status: 200 for `succeeded`, `failed` and `already_succeeded`, 409 for `in_progress`, 404 for `not_found`, 500 with an `error` field if something breaks.
+- The page hides "Send again" for a delivered event and for `invalid_json`, because sending broken text again can never work.
 - An event stored but never processed shows as "Not processed yet" and can be sent.
 
 ### Safety
 
 - Mask customer emails in logs and in the event list, for example `k***@example.com`.
 - Pages and the resend route need the password in `APP_PASSWORD`. `DEMO_MODE=true` opens them for the public demo, which uses invented data only.
+- `src/proxy.ts` checks the password (HTTP Basic, any user name) before every request, except `POST /api/webhooks` (it has its signature) and `POST /api/mock-crm` (it plays another company's system). `PUT /api/mock-crm` needs the password even in demo mode. If `APP_PASSWORD` is not set, nothing is allowed.
 - Check the app against the current OWASP Top 10 and record every item in `docs/SECURITY.md`, including those that do not apply.
 
 ## Version notes
