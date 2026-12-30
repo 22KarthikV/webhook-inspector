@@ -1,0 +1,203 @@
+:root {
+  --text: #1c2733;
+  --muted: #4a5868;
+  --line: #d3dae1;
+  --link: #0b5394;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f7f9;
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  /* Long IDs break onto a new line instead of widening the page. */
+  overflow-wrap: anywhere;
+}
+
+header,
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+h1 {
+  margin: 0.5rem 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--link);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+button {
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--link);
+  border-radius: 4px;
+  background: var(--link);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: var(--muted);
+  background: #e6eaee;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+time,
+.status {
+  white-space: nowrap;
+}
+
+/* Status labels */
+
+.status {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.status-pending {
+  background: #fff6db;
+  color: #6b4e00;
+}
+
+.status-succeeded {
+  background: #e7f5ec;
+  color: #17603a;
+}
+
+.status-failed {
+  background: #fdecea;
+  color: #9b1c1c;
+}
+
+/* Event list */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+th,
+td {
+  padding: 0.7rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th:first-child {
+  width: 22%;
+}
+
+/* On narrow screens each row becomes a block, with the column name before each value. */
+@media (max-width: 50rem) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+
+  td::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+  }
+}
+
+/* Event page */
+
+.panel {
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.columns {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 50rem) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.reason {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.send-again p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+pre {
+  margin: 0;
+  padding: 0.8rem;
+  background: #f5f7f9;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+li {
+  margin-bottom: 0.4rem;
+}
