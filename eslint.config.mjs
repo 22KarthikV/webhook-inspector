@@ -7,11 +7,6 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
-  {
-    // Stubs do not use their arguments yet. Remove this block with the last stub.
-    files: ["src/**"],
-    rules: { "@typescript-eslint/no-unused-vars": ["error", { args: "none" }] },
-  },
   globalIgnores([
     ".next/**",
     "next-env.d.ts",

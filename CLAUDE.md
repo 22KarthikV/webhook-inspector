@@ -75,7 +75,7 @@ The reviewer reads everything and edits nothing. To change a file you do not own
 
 - Mask customer emails in logs and in the event list, for example `k***@example.com`.
 - Pages and the resend route need the password in `APP_PASSWORD`. `DEMO_MODE=true` opens them for the public demo, which uses invented data only.
-- `src/proxy.ts` checks the password (HTTP Basic, any user name) before every request, except `POST /api/webhooks` (it has its signature) and `POST /api/mock-crm` (it plays another company's system). `PUT /api/mock-crm` needs the password even in demo mode. If `APP_PASSWORD` is not set, nothing is allowed.
+- `src/proxy.ts` checks the password (HTTP Basic, any user name) before every request, except `POST /api/webhooks` (it has its signature) and `POST /api/mock-crm` (it plays another company's system). `PUT /api/mock-crm` needs the password even in demo mode. If `APP_PASSWORD` is not set, no password is accepted, so only the two open routes (and in demo mode the pages) work.
 - Check the app against the current OWASP Top 10 and record every item in `docs/SECURITY.md`, including those that do not apply.
 
 ## Version notes
