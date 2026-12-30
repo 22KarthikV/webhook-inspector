@@ -98,6 +98,26 @@ export async function crmBookings(id: string): Promise<unknown[]> {
   return rows.map((row) => row.booking);
 }
 
+/**
+ * Runs the action and returns the rejections saved meanwhile. A rejection does not say who
+ * sent it, so we delete it only if it is the only one. Then it must be ours.
+ */
+export async function rejectionsDuring(
+  action: () => Promise<unknown>,
+): Promise<{ id: number; rejected_at: Date; reason: string }[]> {
+  const before = await db.query(
+    "SELECT coalesce(max(id), 0) AS id FROM rejections",
+  );
+  await action();
+  const { rows } = await db.query("SELECT * FROM rejections WHERE id > $1", [
+    before.rows[0].id,
+  ]);
+  if (rows.length === 1) {
+    await db.query("DELETE FROM rejections WHERE id = $1", [rows[0].id]);
+  }
+  return rows;
+}
+
 // ---------- Sending webhooks ----------
 
 /** Written here, not taken from the app, so that a wrong createSignature is caught. */
@@ -128,7 +148,7 @@ export function sendWebhook(
         "x-event-id": id,
         "x-event-timestamp": timestamp,
         "x-event-signature": sign(
-          process.env.WEBHOOK_SECRET!,
+          process.env.WEBHOOK_SECRET ?? "",
           id,
           timestamp,
           body,
@@ -193,6 +213,13 @@ export async function startFakeCrm(): Promise<FakeCrm> {
       }),
   };
   return crm;
+}
+
+/** Makes the CRM keep every request waiting until the returned function is called. */
+export function holdCrm(crm: FakeCrm): () => void {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  crm.onRequest = () => promise;
+  return resolve;
 }
 
 export function wait(ms: number): Promise<void> {

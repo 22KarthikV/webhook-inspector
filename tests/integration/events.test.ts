@@ -14,6 +14,7 @@ import {
   cleanUp,
   crmBookings,
   db,
+  holdCrm,
   insertAttempt,
   insertEvent,
   newEventId,
@@ -42,21 +43,21 @@ afterEach(async () => {
 afterAll(() => db.end());
 
 describe("processEvent", () => {
-  test("two calls at the same moment send the booking once", async () => {
+  test("two calls at the same moment: one sends, the other gets in_progress without waiting", async () => {
     const id = await insertEvent();
-    crm.onRequest = () => wait(100); // keeps the first call busy while the second runs
+    const release = holdCrm(crm);
+    const calls = [processEvent(id), processEvent(id)];
+    try {
+      // The CRM is still holding the booking, so only the call that did not send can answer.
+      const firstAnswer = await Promise.race([...calls, wait(1000)]);
+      expect(firstAnswer).toEqual({ outcome: "in_progress" });
+    } finally {
+      release();
+      await Promise.all(calls);
+    }
 
-    const outcomes = (
-      await Promise.all([processEvent(id), processEvent(id)])
-    ).map((result) => result.outcome);
-
+    expect(await Promise.all(calls)).toContainEqual({ outcome: "succeeded" });
     expect(crm.received).toHaveLength(1);
-    expect(outcomes).toContain("succeeded");
-    expect(
-      outcomes.filter((outcome) =>
-        ["in_progress", "already_succeeded"].includes(outcome),
-      ),
-    ).toHaveLength(1);
     expect(await storedAttempts(id)).toHaveLength(1);
   });
 

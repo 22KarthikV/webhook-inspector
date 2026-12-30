@@ -14,7 +14,9 @@ import {
   cleanUp,
   crmBookings,
   db,
+  holdCrm,
   newEventId,
+  rejectionsDuring,
   sendWebhook,
   setCrmMode,
   startFakeCrm,
@@ -98,24 +100,98 @@ describe("a refused webhook", () => {
     "$reason: gets a 401, and only the time and reason are saved",
     async ({ reason, headers }) => {
       const id = newEventId();
-      const { rows: before } = await db.query(
-        "SELECT coalesce(max(id), 0) AS id FROM rejections",
-      );
+      let response: Response | undefined;
+      const rejections = await rejectionsDuring(async () => {
+        response = await sendWebhook(id, bookingBody(), headers);
+      });
 
-      const response = await sendWebhook(id, bookingBody(), headers);
-
-      const { rows } = await db.query(
-        "DELETE FROM rejections WHERE id > $1 RETURNING *",
-        [before[0].id],
-      );
-      expect(response.status).toBe(401);
-      expect(rows).toEqual([
+      expect(response?.status).toBe(401);
+      expect(rejections).toEqual([
         { id: expect.any(Number), rejected_at: expect.any(Date), reason },
       ]);
       expect(await storedEvents(id)).toEqual([]);
       expect(crm.received).toEqual([]);
     },
   );
+
+  test("gets a 401 even if the rejection cannot be recorded", async () => {
+    // Load a second copy of the app that points at a database that is not there.
+    vi.stubEnv("DATABASE_URL", "postgresql://localhost:1/none");
+    vi.resetModules();
+    const appWithoutDatabase = await import("../helpers");
+
+    const response = await appWithoutDatabase.sendWebhook(
+      newEventId(),
+      bookingBody(),
+      { "x-event-signature": "0".repeat(64) },
+    );
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("without a WEBHOOK_SECRET", () => {
+  test.each([
+    ["empty", ""],
+    ["missing", undefined],
+  ])(
+    "%s: gets a 500 and nothing is stored, even if signed with an empty secret",
+    async (_name, secret) => {
+      const id = newEventId();
+      vi.stubEnv("WEBHOOK_SECRET", secret); // sendWebhook now signs with ""
+
+      let response: Response | undefined;
+      const rejections = await rejectionsDuring(async () => {
+        response = await sendWebhook(id, bookingBody());
+      });
+
+      expect(response?.status).toBe(500);
+      expect(await storedEvents(id)).toEqual([]);
+      expect(rejections).toEqual([]);
+      expect(crm.received).toEqual([]);
+    },
+  );
+});
+
+describe("storing comes before sending", () => {
+  test("a slow CRM does not delay storing, even with more sends than connections", async () => {
+    vi.stubEnv("CRM_TIMEOUT_MS", "10000");
+    const release = holdCrm(crm);
+    let finished = 0;
+    const send = (id: string) =>
+      sendWebhook(id, bookingBody()).finally(() => finished++);
+
+    const sends = Array.from({ length: 15 }, () => send(newEventId()));
+    try {
+      await wait(300); // time for these sends to take every connection they can get
+      const lastId = newEventId();
+      sends.push(send(lastId));
+
+      await vi.waitFor(
+        async () =>
+          expect(await storedEvents(lastId)).toMatchObject([
+            { status: "pending" },
+          ]),
+        { timeout: 1000 },
+      );
+      expect(crm.received.length).toBeGreaterThan(0);
+      expect(finished).toBe(0);
+    } finally {
+      release();
+      await Promise.all(sends);
+    }
+  });
+
+  test("if processing itself breaks, the sender gets a 200 and the event stays pending", async () => {
+    const id = newEventId();
+    vi.stubEnv("CRM_URL", undefined);
+
+    const response = await sendWebhook(id, bookingBody());
+
+    expect(response.status).toBe(200);
+    expect(await storedEvents(id)).toMatchObject([{ status: "pending" }]);
+    expect(await storedAttempts(id)).toEqual([]);
+  });
 });
 
 describe("when the CRM fails, the sender still gets a 200", () => {
@@ -145,6 +221,20 @@ describe("when the CRM fails, the sender still gets a 200", () => {
     await expectFailedOnce(id, "crm_unknown_error");
   });
 
+  test("a redirect is not followed and is saved as crm_unknown_error", async () => {
+    const id = newEventId();
+    crm.onRequest = async () =>
+      crm.received.length === 1
+        ? new Response(null, { status: 307, headers: { location: crm.url } })
+        : new Response("saved"); // only reached if the redirect is followed
+
+    const response = await sendWebhook(id, bookingBody());
+
+    expect(response.status).toBe(200);
+    expect(crm.received).toHaveLength(1);
+    await expectFailedOnce(id, "crm_unknown_error");
+  });
+
   test("a refused connection is saved as crm_unknown_error", async () => {
     const id = newEventId();
     await crm.close();
@@ -161,7 +251,8 @@ describe("a signed body that is not a booking", () => {
     ["broken JSON", Buffer.from('{"bookingId": "bk_1",')],
     ["an empty body", Buffer.from("")],
     ["a zero byte", Buffer.from('{"bookingId": "\0"}')],
-    ["bytes that are not UTF-8", Buffer.from([0x7b, 0xff, 0xfe, 0x00])],
+    // "latin1" writes \xff as one byte, which UTF-8 never uses. The rest is valid JSON.
+    ["a byte that is not UTF-8", Buffer.from('{"service": "\xff"}', "latin1")],
   ])(
     "%s is stored byte for byte, fails with invalid_json and is not sent",
     async (_name, body) => {
@@ -207,6 +298,19 @@ describe("the same event ID twice", () => {
     ]);
     expect(crm.received).toHaveLength(1);
     expect(await storedAttempts(id)).toHaveLength(1);
+  });
+
+  test("a duplicate of a failed event is not sent again", async () => {
+    const id = newEventId();
+    await setCrmMode("server_error");
+    await sendWebhook(id, bookingBody());
+    await setCrmMode("success");
+
+    const duplicate = await sendWebhook(id, bookingBody());
+
+    expect(duplicate.status).toBe(200);
+    expect(crm.received).toHaveLength(1);
+    await expectFailedOnce(id, "crm_server_error");
   });
 
   test("at the same moment: both get a 200, one event, sent once", async () => {
@@ -257,23 +361,47 @@ describe("the console", () => {
     expect(output).not.toContain(EMAIL);
   });
 
-  test("never shows the full email when the mock CRM cannot save the booking", async () => {
-    // Valid JSON, but PostgreSQL refuses \u0000 and quotes the text before it.
-    const body = `{"customerEmail":"${EMAIL}","customerName":"\\u0000"}`;
-    const output = await consoleOutput(() => sendWebhook(newEventId(), body));
+  test("never shows the full email when the booking holds a zero character, which is saved", async () => {
+    const id = newEventId();
+    const body = bookingBody({ customerName: "\0" });
+
+    const output = await consoleOutput(() => sendWebhook(id, body));
+
     expect(output).not.toContain(EMAIL);
+    expect(await storedEvents(id)).toMatchObject([{ status: "succeeded" }]);
+    expect(await crmBookings(id)).toEqual([JSON.parse(body)]);
+  });
+
+  test("never shows the full email when the mock CRM cannot save the booking", async () => {
+    const id = newEventId();
+    // The database refuses this one ID. Its error then quotes the start of the booking.
+    const body = JSON.stringify({ customerEmail: EMAIL });
+    await db.query(
+      `ALTER TABLE mock_crm_bookings ADD CONSTRAINT test_refuse_one_id
+       CHECK (idempotency_key <> '${id}') NOT VALID`,
+    );
+    let output: string;
+    try {
+      output = await consoleOutput(() => sendWebhook(id, body));
+    } finally {
+      await db.query(
+        "ALTER TABLE mock_crm_bookings DROP CONSTRAINT test_refuse_one_id",
+      );
+    }
+
+    expect(output).not.toContain(EMAIL);
+    await expectFailedOnce(id, "crm_server_error");
   });
 
   test("shows no payload text for a refused webhook", async () => {
-    const { rows: before } = await db.query(
-      "SELECT coalesce(max(id), 0) AS id FROM rejections",
-    );
-    const output = await consoleOutput(() =>
-      sendWebhook(newEventId(), bookingBody(), {
-        "x-event-signature": "0".repeat(64),
-      }),
-    );
-    await db.query("DELETE FROM rejections WHERE id > $1", [before[0].id]);
+    let output = "";
+    await rejectionsDuring(async () => {
+      output = await consoleOutput(() =>
+        sendWebhook(newEventId(), bookingBody(), {
+          "x-event-signature": "0".repeat(64),
+        }),
+      );
+    });
     for (const text of ["bk_test", "Robin", "example.com", "Haircut"]) {
       expect(output).not.toContain(text);
     }
