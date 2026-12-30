@@ -9,6 +9,19 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # The same fake local login as in .env.example
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: webhook
+          POSTGRES_PASSWORD: webhook
+          POSTGRES_DB: webhook_inspector
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -16,8 +29,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: cp .env.example .env
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm run migrate
       - run: npm test
       - run: npm run build
