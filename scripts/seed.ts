@@ -1,5 +1,6 @@
 // Sends 50 invented bookings to a running app as real signed webhooks. Some of them fail.
 // The event IDs are fixed, so running it twice creates no duplicates.
+// If you stop it early, run it again: a full run puts the mock CRM back to normal.
 // Usage: npm run seed [-- <address of the app>]
 import { createSignature } from "../src/lib/signature.ts";
 import {

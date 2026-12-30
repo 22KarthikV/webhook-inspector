@@ -22,15 +22,15 @@
 
 ## Phase 2: sending again
 
-| Task                                                                                           | Owner    | Status      |
-| ---------------------------------------------------------------------------------------------- | -------- | ----------- |
-| Resend route and locking                                                                       | backend  | in progress |
-| Password check and `DEMO_MODE`                                                                 | backend  | in progress |
-| Plain-word reasons                                                                             | backend  | done        |
-| `seed` script with 50 bookings                                                                 | backend  | in progress |
-| Pages use real data on every visit (not fixed at build time); attempts history; working button | frontend | in progress |
-| Resend, password and browser tests                                                             | tester   | in progress |
-| Review of the phase                                                                            | reviewer | to do       |
+| Task                                                                                           | Owner    | Status |
+| ---------------------------------------------------------------------------------------------- | -------- | ------ |
+| Resend route and locking                                                                       | backend  | done   |
+| Password check and `DEMO_MODE`                                                                 | backend  | done   |
+| Plain-word reasons                                                                             | backend  | done   |
+| `seed` script with 50 bookings                                                                 | backend  | done   |
+| Pages use real data on every visit (not fixed at build time); attempts history; working button | frontend | done   |
+| Resend, password and browser tests                                                             | tester   | done   |
+| Review of the phase                                                                            | reviewer | done   |
 
 ## Phase 3: proof
 

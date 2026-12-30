@@ -73,6 +73,8 @@ test("the same works with only the keyboard", async ({ page }) => {
   await tabTo(page, "Send again");
   await page.keyboard.press("Enter");
   await expectDelivered(page);
+  // The button is gone, so the focus must have moved to the message.
+  await expect(page.getByRole("status")).toBeFocused();
 });
 
 /** Presses Tab until the element with this text has the focus. */
@@ -94,11 +96,23 @@ test("failing again shows a message, the new reason and a new attempt", async ({
 
   await sendButton(page).click();
 
-  await expect(page.getByRole("status")).toContainText("failed again");
+  await expect(page.getByRole("status")).toContainText("not delivered");
   await expect(
     page.getByText(explainError("crm_unauthorized").title, { exact: true }),
   ).toBeVisible();
   await expect(attempts(page)).toHaveCount(2);
+  await expect(sendButton(page)).toBeEnabled();
+});
+
+test("a lost connection never looks like a success", async ({ page }) => {
+  const id = await insertFailedEvent();
+  await page.goto(`/events/${id}`);
+  await page.route("**/resend", (route) => route.abort());
+
+  await sendButton(page).click();
+
+  await expect(page.getByRole("status")).toContainText("we do not know");
+  await expect(page.getByRole("status")).not.toContainText("Delivered");
   await expect(sendButton(page)).toBeEnabled();
 });
 

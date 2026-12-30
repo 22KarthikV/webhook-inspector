@@ -6,7 +6,7 @@ import type { ProcessOutcome } from "@/lib/types";
 
 const messages: Record<ProcessOutcome["outcome"], string> = {
   succeeded: "Delivered. The CRM has the booking.",
-  failed: "It failed again. The reason on this page is up to date.",
+  failed: "It was not delivered. The reason on this page is up to date.",
   already_succeeded: "This booking was already delivered. Nothing was sent.",
   in_progress:
     "Someone else was already sending this booking, so we did not send it too. Wait a moment, then reload this page to see the result.",
