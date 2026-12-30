@@ -118,6 +118,13 @@ export async function rejectionsDuring(
   return rows;
 }
 
+// ---------- The password ----------
+
+/** The header a browser sends after someone types a password. */
+export function basicAuth(password: string, user = "support"): string {
+  return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
+}
+
 // ---------- Sending webhooks ----------
 
 /** Written here, not taken from the app, so that a wrong createSignature is caught. */
