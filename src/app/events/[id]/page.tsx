@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DateTime } from "@/app/date-time";
-import { explainError, getEvent } from "@/app/sample-data";
 import { StatusLabel } from "@/app/status-label";
+import { getEvent } from "@/lib/events";
+import { explainError } from "@/lib/reasons";
 import type { EventDetail, Explanation } from "@/lib/types";
 import { Payload } from "./payload";
 import { SendAgainButton } from "./send-again-button";
@@ -25,9 +26,9 @@ function explainEvent(event: EventDetail): Explanation {
     return {
       title: "The booking has not been processed yet",
       whatHappened:
-        "We received and saved this booking, but have no result from the CRM yet.",
+        "We received and saved this booking, but have no result yet. It may still be on its way to the CRM, or sending may have been interrupted.",
       whatToDo:
-        "Wait a minute and reload this page. If nothing changes, the booking can be sent from here.",
+        "Wait a minute and reload this page. If nothing has changed, send it from here.",
     };
   }
   return explainError(event.attempts[0]?.errorCode ?? "crm_unknown_error");
@@ -42,6 +43,10 @@ export default async function EventDetailPage({
   if (!event) notFound();
 
   const explanation = explainEvent(event);
+  // Sending unreadable text again can never work, so we do not offer it.
+  const canSend =
+    event.status !== "succeeded" &&
+    event.attempts[0]?.errorCode !== "invalid_json";
 
   return (
     <main>
@@ -64,9 +69,8 @@ export default async function EventDetailPage({
           <p>{explanation.whatHappened}</p>
           <h3>What to do</h3>
           <p>{explanation.whatToDo}</p>
-          {event.status !== "succeeded" && (
-            <SendAgainButton eventId={event.id} />
-          )}
+          {/* Always here, so its message stays when the button goes away. */}
+          <SendAgainButton eventId={event.id} canSend={canSend} />
         </section>
 
         <Payload rawBody={event.rawBody} />

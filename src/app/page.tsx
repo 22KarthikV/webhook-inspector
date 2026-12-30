@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { listEvents } from "@/lib/events";
+import { explainError } from "@/lib/reasons";
 import { DateTime } from "./date-time";
-import { explainError, listEvents } from "./sample-data";
 import { StatusLabel } from "./status-label";
 
 /** The list of events, newest first. */
 export default async function EventListPage() {
+  // Wait for a visitor. Otherwise Next.js would read the list once, during the build.
+  await connection();
   const events = await listEvents();
 
   return (
