@@ -25,7 +25,12 @@ export async function POST(request: Request): Promise<Response> {
   };
   const check = verifySignature(headers, rawBody, secret, new Date());
   if (!check.ok) {
-    await recordRejection(check.reason);
+    try {
+      await recordRejection(check.reason);
+    } catch (error) {
+      // The request is refused either way, even if we cannot write that down.
+      logError("A refused webhook could not be recorded", error);
+    }
     return Response.json({ error: check.reason }, { status: 401 });
   }
   return storeAndProcess(check.eventId, rawBody);

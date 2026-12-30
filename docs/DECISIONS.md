@@ -19,7 +19,7 @@
 - **Problem:** two clicks at the same moment must not both send the event.
 - **Options:** a "being sent" column with an expiry time, or a PostgreSQL row lock held while we call the CRM.
 - **Choice:** the row lock (`SELECT ... FOR UPDATE NOWAIT`). If the app crashes, PostgreSQL releases the lock by itself. The second click gets an answer at once instead of waiting.
-- **We gave up:** one database connection stays busy during each call to the CRM. The CRM timeout keeps that short. The mock CRM has its own connections, because otherwise many sends at once could use them all up and wait for each other.
+- **We gave up:** one database connection stays busy during each call to the CRM. So sends have their own 10 connections (`sendPool` in `src/lib/db.ts`). When the CRM is slow, sends wait for each other, but new events are still stored at once. The mock CRM also has its own connections, because otherwise each send could hold a connection that the mock CRM needs to answer it.
 
 ## Mock CRM told how to answer through the database
 

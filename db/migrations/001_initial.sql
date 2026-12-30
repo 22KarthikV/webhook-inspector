@@ -41,7 +41,8 @@ CREATE TABLE rejections (
 -- The primary key makes the CRM store each event ID once.
 CREATE TABLE mock_crm_bookings (
   idempotency_key TEXT PRIMARY KEY,
-  booking         JSONB NOT NULL,
+  -- JSON, not JSONB, because JSONB refuses some valid text such as \u0000.
+  booking         JSON NOT NULL,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

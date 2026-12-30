@@ -8,29 +8,29 @@
 
 ## Phase 1: receiving
 
-| Task                                              | Owner        | Status      |
-| ------------------------------------------------- | ------------ | ----------- |
-| PostgreSQL in CI, test config, this plan          | orchestrator | done        |
-| Database connection and `migrate` script          | backend      | in progress |
-| Signature check                                   | backend      | in progress |
-| Store, process, list and read events; mask emails | backend      | in progress |
-| Webhook route and mock CRM                        | backend      | in progress |
-| `send-sample` script                              | backend      | in progress |
-| Event list and detail page with sample data       | frontend     | in progress |
-| Signature and storage tests                       | tester       | in progress |
-| Review of the phase                               | reviewer     | to do       |
+| Task                                              | Owner        | Status |
+| ------------------------------------------------- | ------------ | ------ |
+| PostgreSQL in CI, test config, this plan          | orchestrator | done   |
+| Database connection and `migrate` script          | backend      | done   |
+| Signature check                                   | backend      | done   |
+| Store, process, list and read events; mask emails | backend      | done   |
+| Webhook route and mock CRM                        | backend      | done   |
+| `send-sample` script                              | backend      | done   |
+| Event list and detail page with sample data       | frontend     | done   |
+| Signature and storage tests                       | tester       | done   |
+| Review of the phase                               | reviewer     | to do  |
 
 ## Phase 2: sending again
 
-| Task                                                  | Owner    | Status |
-| ----------------------------------------------------- | -------- | ------ |
-| Resend route and locking                              | backend  | to do  |
-| Password check and `DEMO_MODE`                        | backend  | to do  |
-| Plain-word reasons                                    | backend  | to do  |
-| `seed` script with 50 bookings                        | backend  | to do  |
-| Pages use real data; attempts history; working button | frontend | to do  |
-| Resend, password and browser tests                    | tester   | to do  |
-| Review of the phase                                   | reviewer | to do  |
+| Task                                                                                           | Owner    | Status |
+| ---------------------------------------------------------------------------------------------- | -------- | ------ |
+| Resend route and locking                                                                       | backend  | to do  |
+| Password check and `DEMO_MODE`                                                                 | backend  | to do  |
+| Plain-word reasons                                                                             | backend  | to do  |
+| `seed` script with 50 bookings                                                                 | backend  | to do  |
+| Pages use real data on every visit (not fixed at build time); attempts history; working button | frontend | to do  |
+| Resend, password and browser tests                                                             | tester   | to do  |
+| Review of the phase                                                                            | reviewer | to do  |
 
 ## Phase 3: proof
 

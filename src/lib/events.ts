@@ -1,5 +1,5 @@
 import pg from "pg";
-import { pool } from "./db.ts";
+import { pool, sendPool } from "./db.ts";
 import { maskEmail } from "./mask.ts";
 import { HEADER_IDEMPOTENCY_KEY } from "./types.ts";
 import type {
@@ -33,7 +33,7 @@ export async function recordRejection(reason: RejectionReason): Promise<void> {
 /** Locks the event, sends its booking to the CRM once and saves the attempt. */
 export async function processEvent(eventId: string): Promise<ProcessOutcome> {
   // The row lock belongs to the transaction, so everything must use this one connection.
-  const client = await pool.connect();
+  const client = await sendPool.connect();
   try {
     await client.query("BEGIN");
     const outcome = await processInTransaction(client, eventId);
